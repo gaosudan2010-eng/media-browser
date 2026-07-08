@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>新媒体创作对话浏览器</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#f5f5f5;height:100vh;display:flex;flex-direction:column}
+.header{background:#0d47a1;color:#fff;padding:12px 20px;display:flex;align-items:center;gap:12px;flex-shrink:0}
+.header h1{font-size:16px;font-weight:600}
+.header .stats{font-size:12px;color:#bbdefb}
+.search-box{margin-left:auto;display:flex;gap:8px}
+.search-box input{padding:6px 12px;border:1px solid #1565c0;border-radius:6px;background:#1565c0;color:#fff;font-size:13px;width:200px}
+.search-box input::placeholder{color:#90caf9}
+.hdr-btn{padding:4px 12px;font-size:12px;cursor:pointer;border:1px solid #ffd54f;background:transparent;color:#ffd54f;border-radius:4px}
+.hdr-btn:hover{background:rgba(255,213,79,0.15)}
+.tabs{display:flex;gap:0;background:#0a3d8f;padding:0 12px;flex-shrink:0;overflow-x:auto;white-space:nowrap}
+.tab{padding:10px 16px;cursor:pointer;font-size:12px;color:#90caf9;border-bottom:3px solid transparent;transition:all .2s;flex-shrink:0}
+.tab:hover{color:#e3f2fd;background:#0d47a1}
+.tab.active{color:#fff;border-bottom-color:#ffd54f;background:#0d47a1}
+.tab.analysis-tab{color:#ffcc80}
+.tab.analysis-tab.active{border-bottom-color:#ff9800}
+.tab .tab-badge{font-size:10px;background:#ffd54f;color:#333;padding:1px 6px;border-radius:8px;margin-left:6px}
+.tab.analysis-tab .tab-badge{background:#ff9800;color:#fff}
+.sep-line{width:1px;background:#1565c0;margin:6px 4px;flex-shrink:0}
+.main{display:flex;flex:1;overflow:hidden}
+.sidebar{width:280px;background:#fff;border-right:1px solid #e0e0e0;overflow-y:auto;flex-shrink:0}
+.sidebar-item{padding:10px 14px;border-bottom:1px solid #f0f0f0;cursor:pointer;transition:background .15s}
+.sidebar-item:hover{background:#e3f2fd}
+.sidebar-item.active{background:#bbdefb;border-left:3px solid #0d47a1}
+.sidebar-item .uid{font-size:11px;color:#666;font-family:monospace;word-break:break-all}
+.uid-idx{font-size:10px;font-weight:700;color:#fff;background:#0d47a1;min-width:20px;height:20px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.sidebar-item .meta{font-size:12px;color:#999;margin-top:3px;display:flex;gap:6px;flex-wrap:wrap}
+.sidebar-item .meta span{background:#f0f0f0;padding:1px 6px;border-radius:3px}
+.tag-loc{background:#fff3e0;color:#e65100}
+.tag-type{background:#e8eaf6;color:#283593;font-weight:500}
+.tag-true-yes{background:#e8f5e9;color:#2e7d32;font-weight:600}
+.tag-true-no{background:#fce4ec;color:#c62828;font-weight:600}
+.content{flex:1;overflow-y:auto;padding:16px 24px}
+.welcome{text-align:center;padding:60px 20px;color:#999}
+.welcome h2{font-size:20px;margin-bottom:8px;color:#666}
+.welcome .ds-info{margin-top:16px;display:flex;gap:16px;justify-content:center;flex-wrap:wrap}
+.welcome .ds-card{background:#fff;border:1px solid #e0e0e0;border-radius:8px;padding:16px 24px;text-align:left;min-width:200px}
+.welcome .ds-card h3{font-size:14px;color:#333;margin-bottom:6px}
+.welcome .ds-card p{font-size:12px;color:#888;line-height:1.6}
+.conv-item{margin-bottom:16px;border:1px solid #e8e8e8;border-radius:8px;overflow:hidden;background:#fff}
+.conv-header{padding:8px 14px;background:#f8f9fa;border-bottom:1px solid #eee;display:flex;align-items:center;gap:10px;font-size:12px;color:#666;cursor:pointer}
+.conv-header:hover{background:#e3f2fd}
+.conv-header .turn-badge{background:#0d47a1;color:#fff;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600}
+.conv-header .time{color:#999}
+.conv-header .tags{margin-left:auto;display:flex;gap:4px}
+.conv-header .tag{padding:1px 6px;border-radius:3px;font-size:10px}
+.tag-voice{background:#e3f2fd;color:#1565c0}
+.tag-regen{background:#fce4ec;color:#c62828}
+.tag-interrupt{background:#fff3e0;color:#e65100}
+.tag-intent{background:#e8f5e9;color:#2e7d32}
+.tag-image{background:#f3e5f5;color:#6a1b9a}
+.conv-body{padding:14px;display:none}
+.conv-body.open{display:block}
+.q-block{margin-bottom:12px}
+.q-label{font-size:11px;font-weight:700;color:#0d47a1;margin-bottom:4px;text-transform:uppercase}
+.q-text{font-size:13px;line-height:1.7;color:#333;white-space:pre-wrap;word-break:break-word;background:#f8f9ff;padding:10px 12px;border-radius:6px;border-left:3px solid #0d47a1;max-height:300px;overflow-y:auto}
+.r-label{font-size:11px;font-weight:700;color:#2e7d32;margin-bottom:4px;margin-top:8px;text-transform:uppercase}
+.r-text{font-size:13px;line-height:1.7;color:#444;white-space:pre-wrap;word-break:break-word;background:#f8fff8;padding:10px 12px;border-radius:6px;border-left:3px solid #2e7d32;max-height:600px;overflow-y:auto}
+.session-sep{text-align:center;padding:8px;color:#bbb;font-size:11px;border-top:2px dashed #e0e0e0;margin:16px 0 8px}
+.filter-bar{padding:8px 14px;background:#fafafa;border-bottom:1px solid #e0e0e0;display:flex;gap:6px;flex-wrap:wrap}
+.filter-btn{padding:3px 10px;border:1px solid #ddd;border-radius:12px;font-size:11px;cursor:pointer;background:#fff;color:#666;transition:all .15s}
+.filter-btn:hover,.filter-btn.active{background:#0d47a1;color:#fff;border-color:#0d47a1}
+.count-badge{font-size:10px;background:#eee;padding:1px 5px;border-radius:8px;margin-left:4px}
+.expand-all{padding:4px 10px;font-size:11px;background:#fff;border:1px solid #ddd;border-radius:4px;cursor:pointer;margin-bottom:10px}
+.expand-all:hover{background:#f0f0f0}
+/* Analysis card */
+.analysis-card{background:linear-gradient(135deg,#e3f2fd,#e8eaf6);border:1px solid #90caf9;border-radius:10px;padding:16px 20px;margin-bottom:16px;box-shadow:0 2px 8px rgba(0,0,0,0.06)}
+.analysis-card .ac-title{font-size:15px;font-weight:700;color:#0d47a1;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.analysis-card .ac-title::before{content:'🔍';font-size:18px}
+.analysis-card .ac-meta{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.analysis-card .ac-meta span{background:rgba(255,255,255,0.7);padding:3px 10px;border-radius:12px;font-size:11px;color:#555;border:1px solid rgba(0,0,0,0.08)}
+.analysis-card .ac-summary{font-size:13px;color:#333;line-height:1.8;margin-bottom:12px;padding:10px 14px;background:rgba(255,255,255,0.6);border-radius:6px;border-left:3px solid #1565c0}
+.analysis-card .ac-section{margin-bottom:10px}
+.analysis-card .ac-section h5{font-size:12px;font-weight:600;color:#0d47a1;margin-bottom:4px}
+.analysis-card .ac-section ul{margin:0;padding-left:18px;font-size:12px;color:#555;line-height:1.8}
+.analysis-card .ac-needs{background:#fff3e0;border:1px solid #ffe0b2;border-radius:6px;padding:8px 12px;font-size:12px;color:#e65100;font-weight:500}
+/* Non-MC toggle & style */
+.mc-toggle{padding:4px 10px;font-size:11px;cursor:pointer;border:1px solid #2e7d32;border-radius:4px;transition:all .2s;background:#e8f5e9;color:#2e7d32}
+.mc-toggle.active{background:#2e7d32;color:#fff}
+.non-mc{opacity:0.45;border-color:#e0e0e0}
+.non-mc .conv-header{background:#fafafa;color:#999}
+.non-mc .turn-badge{background:#bbb}
+.tag-non-mc{background:#f5f5f5;color:#999}
+.hidden-summary{text-align:center;padding:10px 16px;margin:8px 0;background:#f5f5f5;border:1px dashed #ccc;border-radius:6px;font-size:12px;color:#888;cursor:pointer;transition:background .2s}
+.hidden-summary:hover{background:#e8f5e9;color:#2e7d32}
+.hidden-summary strong{color:#666}
+.deep-badge{font-size:9px;font-weight:700;color:#fff;background:#e65100;padding:1px 6px;border-radius:8px;margin-left:2px}
+/* Deep analysis card extras */
+.ac-deep-section{margin-top:10px;padding:10px 14px;background:rgba(255,255,255,0.5);border-radius:6px;border:1px dashed #90caf9}
+.ac-deep-section h6{font-size:11px;font-weight:600;color:#1565c0;margin-bottom:6px}
+.ac-deep-section .sample-q{font-size:12px;color:#555;padding:3px 0;border-bottom:1px dotted #ddd;line-height:1.6}
+.ac-deep-section .sample-q:last-child{border-bottom:none}
+.ac-deep-section .mc-compare{display:flex;gap:12px;flex-wrap:wrap}
+.ac-deep-section .mc-compare .mc-stat{background:#fff;padding:4px 10px;border-radius:6px;font-size:11px;color:#555;border:1px solid #e0e0e0}
+/* Notes */
+.notes-btn{padding:4px 12px;font-size:11px;background:#fff8e1;border:1px solid #ffe082;border-radius:4px;cursor:pointer;color:#f57c00;font-weight:500}
+.notes-btn:hover{background:#fff3cd;border-color:#ffc107}
+.notes-btn.has-note{background:#fff3cd;border-color:#f57c00}
+.notes-panel{background:#fffde7;border:1px solid #ffe082;border-radius:8px;padding:12px 16px;margin-bottom:12px}
+.notes-panel h4{font-size:13px;color:#f57c00;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.notes-panel .note-content{font-size:13px;color:#555;line-height:1.7;white-space:pre-wrap;word-break:break-word}
+.notes-panel .note-actions{margin-top:10px;display:flex;gap:8px}
+.notes-panel .note-actions button{padding:4px 12px;font-size:11px;border-radius:4px;cursor:pointer;border:1px solid #ddd;background:#fff}
+.notes-panel .note-actions button:hover{background:#f5f5f5}
+.notes-panel .note-actions button.primary{background:#f57c00;color:#fff;border-color:#f57c00}
+.notes-panel .note-actions button.primary:hover{background:#e65100}
+.notes-modal{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;z-index:1000}
+.notes-modal-content{background:#fff;border-radius:12px;padding:24px;width:90%;max-width:500px;box-shadow:0 10px 40px rgba(0,0,0,0.2)}
+.notes-modal-content h3{font-size:16px;color:#333;margin-bottom:12px}
+.notes-modal-content textarea{width:100%;min-height:120px;padding:12px;border:1px solid #ddd;border-radius:6px;font-size:13px;line-height:1.6;resize:vertical;font-family:inherit}
+.notes-modal-content textarea:focus{outline:none;border-color:#f57c00}
+.notes-modal-content .modal-actions{margin-top:12px;display:flex;gap:8px;justify-content:flex-end}
+.notes-modal-content .modal-actions button{padding:8px 20px;font-size:13px;border-radius:6px;cursor:pointer;border:1px solid #ddd;background:#fff}
+.notes-modal-content .modal-actions button:hover{background:#f5f5f5}
+.notes-modal-content .modal-actions button.primary{background:#f57c00;color:#fff;border-color:#f57c00}
+.notes-modal-content .modal-actions button.primary:hover{background:#e65100}
+.notes-history{margin-top:16px;border-top:1px solid #ffe082;padding-top:12px}
+.notes-history h5{font-size:12px;color:#888;margin-bottom:6px}
+.notes-history .note-item{font-size:12px;color:#666;padding:4px 0;border-bottom:1px dashed #eee}
+.notes-history .note-item:last-child{border-bottom:none}
+/* Report */
+.report{max-width:900px;margin:0 auto;padding-bottom:40px}
+.report h2{font-size:18px;color:#0d47a1;margin:24px 0 12px;padding-bottom:6px;border-bottom:2px solid #0d47a1}
+.report h3{font-size:15px;color:#333;margin:18px 0 8px}
+.report p{font-size:13px;line-height:1.8;color:#444;margin-bottom:8px}
+.report ul{margin:4px 0 12px 20px;font-size:13px;line-height:1.8;color:#444}
+.report li{margin-bottom:4px}
+.report strong{color:#0d47a1}
+.report table{width:100%;border-collapse:collapse;margin:8px 0 16px;font-size:12px}
+.report th{background:#e3f2fd;padding:8px 10px;text-align:left;border:1px solid #90caf9;font-weight:600;color:#0d47a1}
+.report td{padding:6px 10px;border:1px solid #eee;color:#555}
+.report tr:nth-child(even){background:#fafafa}
+.report .insight{background:#fff8e1;border-left:4px solid #f57c00;padding:10px 14px;margin:8px 0 14px;border-radius:0 6px 6px 0;font-size:13px;color:#5d4037}
+.report .insight b{color:#e65100}
+.report .stat-row{display:flex;gap:12px;margin:8px 0 16px;flex-wrap:wrap}
+.report .stat-card{background:#fff;border:1px solid #e0e0e0;border-radius:8px;padding:12px 16px;min-width:120px;flex:1}
+.report .stat-card .num{font-size:22px;font-weight:700;color:#0d47a1}
+.report .stat-card .label{font-size:11px;color:#888;margin-top:2px}
+.report .case-box{background:#fff;border:1px solid #d0d0e8;border-radius:10px;padding:16px 20px;margin:10px 0 18px;box-shadow:0 1px 4px rgba(0,0,0,0.05)}
+.report .case-box h4{font-size:15px;font-weight:700;color:#0d47a1;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid #eee}
+.report .case-box .case-meta{font-size:11px;color:#888;margin-bottom:10px}
+.report .case-box .case-meta span{background:#f0f0f5;padding:2px 8px;border-radius:10px}
+.report .case-box p{font-size:13px;line-height:1.8;color:#555;margin-bottom:6px}
+.report .compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:8px 0 16px}
+.report .compare-card{background:#fff;border:1px solid #e0e0e0;border-radius:8px;padding:14px 16px}
+.report .compare-card h4{font-size:13px;margin-bottom:6px;padding-bottom:4px;border-bottom:1px solid #eee}
+.report .compare-card.a h4{color:#0d47a1}
+.report .compare-card.b h4{color:#e65100}
+.report .bar-chart{margin:8px 0 16px}
+.report .bar-row{display:flex;align-items:center;margin:2px 0;font-size:11px}
+.report .bar-label{width:100px;text-align:right;padding-right:8px;color:#666}
+.report .bar-fill{height:18px;background:#0d47a1;border-radius:3px;min-width:2px}
+.report .bar-val{padding-left:6px;color:#999}
+.priority-tag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:10px;font-weight:700;color:#fff;margin-left:4px}
+.p0{background:#c62828}.p1{background:#f57c00}.p2{background:#1565c0}
+/* Insight tab scoped styles */
+.insight-wrap{max-width:920px;margin:0 auto;padding:8px 0}
+.insight-wrap h1{font-size:22px;color:#0d47a1;margin-bottom:4px}
+.insight-wrap .subtitle{color:#888;font-size:13px;margin-bottom:24px}
+.insight-wrap h2{font-size:18px;color:#0d47a1;margin:28px 0 12px;padding-bottom:6px;border-bottom:2px solid #e3f2fd}
+.insight-wrap h3{font-size:15px;color:#1565c0;margin:18px 0 8px}
+.insight-wrap p{margin-bottom:10px;font-size:13px;color:#444;line-height:1.8}
+.insight-wrap .stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:16px 0}
+.insight-wrap .stat-card{background:#fff;border-radius:8px;padding:16px;box-shadow:0 2px 8px rgba(0,0,0,0.06);border-left:4px solid #0d47a1}
+.insight-wrap .stat-card .num{font-size:28px;font-weight:700;color:#0d47a1}
+.insight-wrap .stat-card .label{font-size:12px;color:#888;margin-top:2px}
+.insight-wrap .stat-card .sub{font-size:11px;color:#aaa;margin-top:2px}
+.insight-wrap table{width:100%;border-collapse:collapse;margin:12px 0;font-size:12px}
+.insight-wrap th{background:#0d47a1;color:#fff;padding:8px 10px;text-align:left;font-weight:600}
+.insight-wrap td{padding:6px 10px;border-bottom:1px solid #eee}
+.insight-wrap tr:hover td{background:#f5f9ff}
+.insight-wrap .insight-box{background:linear-gradient(135deg,#fffde7,#fff8e1);border:1px solid #ffe082;border-radius:8px;padding:14px 18px;margin:12px 0}
+.insight-wrap .insight-box h4{font-size:13px;color:#e65100;margin-bottom:4px}
+.insight-wrap .insight-box p{font-size:12px;color:#5d4037;margin:0}
+.insight-wrap .ib-chart{margin:12px 0}
+.insight-wrap .ib-row{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.insight-wrap .ib-label{width:110px;font-size:11px;color:#666;text-align:right;flex-shrink:0}
+.insight-wrap .ib-fill{height:22px;border-radius:4px;background:linear-gradient(90deg,#1565c0,#42a5f5);display:flex;align-items:center;padding-left:8px;color:#fff;font-size:10px;font-weight:600;min-width:30px}
+.insight-wrap .ib-fill.r{background:linear-gradient(90deg,#c62828,#ef5350)}
+.insight-wrap .ib-fill.g{background:linear-gradient(90deg,#2e7d32,#66bb6a)}
+.insight-wrap .ib-fill.o{background:linear-gradient(90deg,#e65100,#ff9800)}
+.insight-wrap .iq-box{background:#f8f9ff;border-left:3px solid #0d47a1;padding:10px 14px;margin:10px 0;border-radius:0 6px 6px 0;font-size:12px;color:#555}
+.insight-wrap .iq-box .ut{font-size:10px;color:#0d47a1;font-weight:600;margin-bottom:2px}
+.insight-wrap .ct{width:100%;border-collapse:collapse;margin:10px 0}
+.insight-wrap .ct th{background:#37474f;color:#fff;padding:6px 10px;font-size:11px}
+.insight-wrap .ct td{padding:6px 10px;border:1px solid #e0e0e0;font-size:12px;text-align:center}
+.insight-wrap .ct td:first-child{text-align:left;font-weight:600;background:#f5f5f5}
+.insight-wrap .ct .yc{background:#e8f5e9}
+.insight-wrap .ct .nc{background:#fce4ec}
+.insight-wrap .sc{background:#fff;border-radius:8px;padding:16px 20px;margin:12px 0;box-shadow:0 1px 4px rgba(0,0,0,0.05)}
+.insight-wrap .sc h3{font-size:14px;margin-bottom:6px}
+.insight-wrap .footer{text-align:center;padding:24px 0;color:#bbb;font-size:11px}
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>📱 新媒体创作对话浏览器</h1>
+  <button class="hdr-btn" onclick="exportAllNotes()">📥 导出备注</button>
+  <button class="hdr-btn" onclick="importNotes()">📤 导入备注</button>
+  <span class="stats" id="globalStats"></span>
+  <div class="search-box">
+    <input type="text" id="searchInput" placeholder="搜索query内容..." oninput="filterUsers()">
+  </div>
+</div>
+<div class="tabs" id="tabBar">
+  <div class="tab active" data-tab="data" onclick="switchTab('data')">📋 对话数据<span class="tab-badge" id="badge-data">...</span></div>
+  <div class="sep-line"></div>
+  <div class="tab analysis-tab" data-tab="report" onclick="switchTab('report')">📊 数据概览</div>
+  <div class="tab analysis-tab" data-tab="deep" onclick="switchTab('deep')">🧠 深度分析</div>
+<div class="tab analysis-tab" data-tab="insight" onclick="switchTab('insight')" style="color:#ffab40">💡 深度洞察</div>
+</div>
+<div class="main">
+  <div class="sidebar" id="sidebar">
+    <div class="filter-bar" id="filterBar"></div>
+    <div id="userList"></div>
+  </div>
+  <div class="content" id="content">
+    <div class="welcome">
+      <h2>新媒体创作数据分析平台</h2>
+      <p>左侧选择用户查看对话详情，上方Tab切换分析报告</p>
+      <div class="ds-info" id="welcomeCards"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+let DATA={}, ANALYSIS={}, GLOBAL={}, IS_TRUE_MC={}, currentTab='data', currentUser=null, activeFilter=null, showNonMC=false;
+
+Promise.all([
+  fetch('data.json?v='+Date.now()).then(r=>r.json()).then(d=>{DATA=d}),
+  fetch('analysis.json?v='+Date.now()).then(r=>r.json()).then(d=>{ANALYSIS=d._users||{};GLOBAL=d._global||{}}).catch(()=>{}),
+  fetch('is_true_mc.json?v='+Date.now()).then(r=>r.json()).then(d=>{IS_TRUE_MC=d}).catch(()=>{})
+]).then(()=>{
+  const u=Object.keys(DATA), t=u.reduce((s,x)=>s+DATA[x].length,0);
+  document.getElementById('badge-data').textContent=u.length+'用户';
+  document.getElementById('welcomeCards').innerHTML=`
+    <div class="ds-card"><h3>📱 对话数据</h3><p>${u.length} 个用户 · ${t.toLocaleString()} 条对话<br>含语音/重新生成/打断等行为指标</p></div>
+    <div class="ds-card"><h3>📊 数据概览</h3><p>意图分布 · 地域分析<br>行为特征 · 使用模式</p></div>
+    <div class="ds-card"><h3>🧠 深度分析</h3><p>用户画像 · Case分析<br>核心发现 · 产品建议</p></div>`;
+  init();
+});
+
+function shortIntent(s){if(!s)return '';const p=s.split('-');if(p.length>=3)return p.slice(2).join('-');return s;}
+function escHtml(s){if(!s)return '';return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>')}
+function escAttr(s){if(!s)return '';return String(s).replace(/&/g,'&amp;').replace(/'/g,'&#39;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+
+function switchTab(tab){
+  currentTab=tab;currentUser=null;activeFilter=null;
+  const si=document.getElementById('searchInput');if(si)si.value='';
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===tab));
+  const sidebar=document.getElementById('sidebar');
+  if(tab==='data'){
+    sidebar.style.display='';init();
+    document.getElementById('content').innerHTML='<div class="welcome"><h2>👈 选择左侧用户查看对话</h2></div>';
+  } else {
+    sidebar.style.display='none';
+    if(tab==='report') showReport();
+    else if(tab==='deep') showDeepReport();
+    else if(tab==='insight') showInsight();
+  }
+}
+
+function init(){
+  const allKeys=Object.keys(DATA);
+  const total=allKeys.reduce((s,u)=>s+DATA[u].length,0);
+  document.getElementById('globalStats').textContent=`${allKeys.length} 用户 | ${total.toLocaleString()} 条对话`;
+  const ic={};
+  allKeys.forEach(u=>{DATA[u].forEach(r=>{const s=shortIntent(r[13]||r[6]);ic[s]=(ic[s]||0)+1})});
+  const fb=document.getElementById('filterBar');
+  const types=Object.entries(ic).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  fb.innerHTML='<span class="filter-btn active" onclick="setTypeFilter(null,event)">全部</span>'+types.map(([t,c])=>`<span class="filter-btn" onclick="setTypeFilter('${escAttr(t)}',event)">${escHtml(t.slice(0,12))}<span class="count-badge">${c}</span></span>`).join('');
+  renderUserList(allKeys);
+}
+
+function renderUserList(users){
+  const allKeys=Object.keys(DATA);const DEEP_N=50;
+  let h='';
+  users.forEach(u=>{
+    const idx=allKeys.indexOf(u)+1;
+    const r=DATA[u],ss=new Set(r.map(x=>x[0])),ts=[...new Set(r.map(x=>shortIntent(x[13]||x[6])).filter(Boolean))];
+    const hr=r.some(x=>x[8]>0),hv=r.some(x=>x[7]==='1'||x[7]===1);
+    const prov=r[0]?r[0][10]:'';
+    const a=ANALYSIS[u];
+    const utype=a?a.user_type:'';
+    const mcCount=r.filter(x=>x[16]===1).length;
+    const isDeep=idx<=DEEP_N;
+    const us=u.length>20?u.slice(0,10)+'...'+u.slice(-6):u;
+    const isTrueMC=IS_TRUE_MC[u];
+    const mcBadge=isTrueMC==='是'?'<span class="tag-true-yes">是</span>':isTrueMC==='否'?'<span class="tag-true-no">否</span>':'';
+    h+=`<div class="sidebar-item" data-uid="${escAttr(u)}" onclick="selectUser('${escAttr(u)}')"><div style="display:flex;align-items:center;gap:6px"><span class="uid-idx">${idx}</span><div class="uid">${escHtml(us)}</div>${isDeep?'<span class="deep-badge">精读</span>':''}${mcBadge}</div><div class="meta">${prov?`<span class="tag-loc">${escHtml(prov)}</span>`:''}<span>${mcCount}/${r.length}轮创作</span><span>${ss.size}会话</span>${hr?'<span style="background:#fce4ec;color:#c62828">有重试</span>':''}${hv?'<span style="background:#e3f2fd;color:#1565c0">语音</span>':''}${utype?`<span class="tag-type">${escHtml(utype)}</span>`:''}</div></div>`;
+  });
+  document.getElementById('userList').innerHTML=h;
+}
+
+function setTypeFilter(t,e){activeFilter=t;document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));if(e&&e.target)e.target.classList.add('active');filterUsers()}
+function filterUsers(){
+  const q=(document.getElementById('searchInput').value||'').toLowerCase();
+  const allKeys=Object.keys(DATA);
+  renderUserList(allKeys.filter(u=>{
+    if(q&&!DATA[u].some(r=>(r[4]||'').toLowerCase().includes(q)))return false;
+    if(activeFilter&&!DATA[u].some(r=>shortIntent(r[13]||r[6])===activeFilter))return false;
+    return true;
+  }));
+}
+
+function renderAnalysisCard(uid){
+  const a=ANALYSIS[uid];if(!a)return '';
+  const allKeys=Object.keys(DATA);
+  const idx=allKeys.indexOf(uid)+1;
+  const isDeep=idx<=50;
+  let h=`<div class="analysis-card"><div class="ac-title">${escHtml(a.title)}${isDeep?' <span style="font-size:11px;background:#fff3e0;color:#e65100;padding:2px 8px;border-radius:8px">精读 #'+idx+'</span>':''}</div>`;
+  h+=`<div class="ac-meta">`;
+  if(a.user_type)h+=`<span>🏷️ ${escHtml(a.user_type)}</span>`;
+  if(a.input)h+=`<span>⌨️ ${escHtml(a.input)}</span>`;
+  if(a.duration)h+=`<span>📅 ${escHtml(a.duration)}</span>`;
+  if(a.turns)h+=`<span>💬 ${escHtml(a.turns)}</span>`;
+  if(a.province)h+=`<span>📍 ${escHtml(a.province)}</span>`;
+  h+=`</div>`;
+  if(a.summary)h+=`<div class="ac-summary">${escHtml(a.summary)}</div>`;
+  if(a.issues&&a.issues.length){
+    h+=`<div class="ac-section"><h5>⚠️ 关键问题</h5><ul>${a.issues.map(i=>'<li>'+escHtml(i)+'</li>').join('')}</ul></div>`;
+  }
+  if(a.needs)h+=`<div class="ac-needs">🎯 核心需求：${escHtml(a.needs)}</div>`;
+  if(isDeep&&a.sample_queries&&a.sample_queries.length){
+    h+=`<div style="margin-top:8px;font-size:11px;color:#888"><b>🗣️ 典型原声：</b>${a.sample_queries.slice(0,3).map(q=>'<span style="display:inline-block;background:#f5f5f5;padding:2px 8px;border-radius:4px;margin:2px 4px 2px 0;color:#555;font-size:11px">'+escHtml(q.slice(0,50))+(q.length>50?'…':'')+'</span>').join('')}</div>`;
+  }
+  h+=`</div>`;return h;
+}
+
+function selectUser(uid){
+  currentUser=uid;
+  document.querySelectorAll('.sidebar-item').forEach(el=>el.classList.remove('active'));
+  document.querySelector(`.sidebar-item[data-uid="${uid}"]`)?.classList.add('active');
+  const records=DATA[uid];if(!records)return;
+  const c=document.getElementById('content');
+  const prov=records[0]?records[0][10]:'';
+  const city=records[0]?records[0][11]:'';
+  const ss=new Set(records.map(r=>r[0]));
+  const mcCount=records.filter(r=>r[16]===1).length;
+  const nonMcCount=records.length-mcCount;
+  let h=`<div style="margin-bottom:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+    <span style="font-size:13px;color:#666"><strong>${escHtml(uid)}</strong> — 共 ${records.length} 轮（创作 ${mcCount} + 其他 ${nonMcCount}）/ ${ss.size} 会话${prov?' · '+escHtml(prov)+(city?' '+escHtml(city):''):''}</span>
+    <button class="expand-all" onclick="toggleAll(true)">全部展开</button>
+    <button class="expand-all" onclick="toggleAll(false)">全部折叠</button>
+    <button class="mc-toggle ${showNonMC?'active':''}" onclick="toggleNonMC()">${showNonMC?'🔽 隐藏非创作轮次':'▶ 显示非创作轮次'}</button>
+    <button class="notes-btn ${getNote(uid)?'has-note':''}" onclick="openNotesModal('${escAttr(uid)}')">📝 备注${getNote(uid)?'(已添加)':''}</button>
+  </div>${renderNotesPanel(uid)}${renderAnalysisCard(uid)}`;
+  let ls='',hiddenCount=0;
+  records.forEach(r=>{
+    const sid=r[0],turn=r[1],tt=r[2],time=r[3],q=r[4],resp=r[5],intent=r[6],voice=r[7],regen=r[8],it=r[9],ci=r[13],imgQ=r[15],isMC=r[16];
+    if(!showNonMC&&!isMC){hiddenCount++;return}
+    if(sid!==ls){h+=`<div class="session-sep">── 会话 ${escHtml(sid.slice(0,16))}... · 共${tt}轮 ──</div>`;ls=sid}
+    const tags=[];
+    const si=shortIntent(ci||intent);
+    if(si)tags.push(`<span class="tag ${isMC?'tag-intent':'tag-non-mc'}">${escHtml(si.slice(0,20))}</span>`);
+    if(!isMC)tags.push('<span class="tag tag-non-mc">非创作</span>');
+    if(voice==='1'||voice===1)tags.push('<span class="tag tag-voice">🎤语音</span>');
+    if(regen>0)tags.push(`<span class="tag tag-regen">🔄重新生成×${regen}</span>`);
+    if(it>0)tags.push('<span class="tag tag-interrupt">⏹打断</span>');
+    if(imgQ&&imgQ.length>2)tags.push('<span class="tag tag-image">🖼️图片</span>');
+    h+=`<div class="conv-item${isMC?'':' non-mc'}"><div class="conv-header" onclick="this.nextElementSibling.classList.toggle('open')"><span class="turn-badge">第${turn}轮</span><span class="time">${escHtml(time)}</span><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:#555">${escHtml((q||'').slice(0,80))}</span><span class="tags">${tags.join('')}</span></div><div class="conv-body"><div class="q-block"><div class="q-label">📝 用户 Query${isMC?'':' <span style="color:#999;font-weight:400">（'+escHtml(shortIntent(ci||intent))+'）</span>'}</div><div class="q-text">${escHtml(q)||'<em style="color:#ccc">（空）</em>'}</div></div><div class="q-block"><div class="r-label">🤖 AI 回复 <span style="font-weight:400;color:#999">(${(resp||'').length}字)</span></div><div class="r-text">${escHtml(resp)||'<em style="color:#ccc">（空回复）</em>'}</div></div></div></div>`;
+  });
+  if(hiddenCount>0){h+=`<div class="hidden-summary" onclick="toggleNonMC()">📦 已折叠 <strong>${hiddenCount}</strong> 轮非创作对话（点击展开查看）</div>`}
+  c.innerHTML=h;c.scrollTop=0;
+}
+function toggleNonMC(){showNonMC=!showNonMC;if(currentUser)selectUser(currentUser)}
+function toggleAll(o){document.querySelectorAll('.conv-item:not([style*="display: none"]) .conv-body').forEach(el=>el.classList.toggle('open',o))}
+
+/* ===== NOTES ===== */
+const NOTES_KEY='media_browser_notes';
+function getNotesStore(){try{return JSON.parse(localStorage.getItem(NOTES_KEY))||{}}catch(e){return{}}}
+function saveNotesStore(s){localStorage.setItem(NOTES_KEY,JSON.stringify(s))}
+function getNote(uid){return getNotesStore()[uid]||null}
+function saveNote(uid,text){
+  const s=getNotesStore();const ex=s[uid];
+  s[uid]={text,updated:new Date().toLocaleString('zh-CN'),history:ex?[{text:ex.text,updated:ex.updated},...(ex.history||[])]:[]};
+  saveNotesStore(s);
+}
+function deleteNote(uid){
+  if(!confirm('确定删除？'))return;
+  const s=getNotesStore();delete s[uid];saveNotesStore(s);if(currentUser)selectUser(currentUser);
+}
+function exportAllNotes(){
+  const s=getNotesStore();const out=Object.keys(s).map(k=>({key:k,text:s[k].text,updated:s[k].updated,history:s[k].history}));
+  const b=new Blob([JSON.stringify(out,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='media_notes_export.json';a.click();
+}
+function importNotes(){
+  const inp=document.createElement('input');inp.type='file';inp.accept='.json';
+  inp.onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=ev=>{
+    try{const arr=JSON.parse(ev.target.result);const s=getNotesStore();let cnt=0;
+      arr.forEach(item=>{if(item.key&&item.text){s[item.key]={text:item.text,updated:item.updated||'',history:item.history||[]};cnt++}});
+      saveNotesStore(s);alert(`成功导入 ${cnt} 条备注`);if(currentUser)selectUser(currentUser);
+    }catch(err){alert('导入失败: '+err.message)}
+  };rd.readAsText(f)};inp.click();
+}
+function renderNotesPanel(uid){
+  const n=getNote(uid);if(!n)return '';
+  let h=`<div class="notes-panel"><h4>📝 备注</h4><div class="note-content">${escHtml(n.text)}</div><div class="note-actions"><button class="primary" onclick="openNotesModal('${escAttr(uid)}')">修改</button><button onclick="deleteNote('${escAttr(uid)}')">删除</button><span style="font-size:11px;color:#999;margin-left:auto">更新于: ${n.updated}</span></div>`;
+  if(n.history&&n.history.length>0){h+=`<div class="notes-history"><h5>历史版本 (${n.history.length})</h5>`;n.history.slice(0,5).forEach(i=>{h+=`<div class="note-item">${escHtml(i.text.slice(0,100))}${i.text.length>100?'...':''} <span style="color:#aaa;font-size:10px">${i.updated}</span></div>`});h+=`</div>`}
+  h+=`</div>`;return h;
+}
+function openNotesModal(uid){
+  const n=getNote(uid);const ex=n?n.text:'';
+  const m=document.createElement('div');m.className='notes-modal';
+  m.innerHTML=`<div class="notes-modal-content"><h3>📝 用户备注</h3><p style="font-size:12px;color:#888;margin-bottom:8px">用户 <code>${escHtml(uid.length>20?uid.slice(0,12)+'...'+uid.slice(-6):uid)}</code></p><textarea id="notesInput" placeholder="输入备注...">${escHtml(ex)}</textarea><div class="modal-actions"><button onclick="closeNotesModal()">取消</button><button class="primary" onclick="confirmSaveNote('${escAttr(uid)}')">保存</button></div></div>`;
+  document.body.appendChild(m);m.onclick=function(e){if(e.target===m)closeNotesModal()};document.getElementById('notesInput').focus();
+}
+function closeNotesModal(){document.querySelectorAll('.notes-modal').forEach(el=>el.remove())}
+function confirmSaveNote(uid){
+  const t=document.getElementById('notesInput').value.trim();
+  if(!t){if(confirm('备注为空，是否删除？')){deleteNote(uid);closeNotesModal()}return}
+  saveNote(uid,t);closeNotesModal();if(currentUser)selectUser(currentUser);
+}
+
+/* ===== REPORTS ===== */
+function showReport(){
+  const c=document.getElementById('content');
+  document.getElementById('globalStats').textContent='数据概览';
+  const allKeys=Object.keys(DATA);
+  const totalRec=allKeys.reduce((s,u)=>s+DATA[u].length,0);
+  const sessions=new Set();let vc=0,rc=0,ic=0,imgc=0;
+  const intentMap={},provMap={};let tql=0,trl=0,qc=0;
+  allKeys.forEach(u=>{DATA[u].forEach(r=>{
+    sessions.add(r[0]);
+    if(r[7]==='1'||r[7]===1)vc++;if(r[8]>0)rc++;if(r[9]>0)ic++;if(r[15]&&r[15].length>2)imgc++;
+    const si=shortIntent(r[13]||r[6]);if(si)intentMap[si]=(intentMap[si]||0)+1;
+    if(r[10])provMap[r[10]]=(provMap[r[10]]||0)+1;
+    if(r[4]){tql+=r[4].length;qc++}if(r[5])trl+=r[5].length;
+  })});
+  const avgQ=qc?Math.round(tql/qc):0,avgR=totalRec?Math.round(trl/totalRec):0;
+  const vr=totalRec?(vc/totalRec*100).toFixed(1):0;
+  const rr=totalRec?(rc/totalRec*100).toFixed(1):0;
+  const ir=totalRec?(ic/totalRec*100).toFixed(1):0;
+  const intents=Object.entries(intentMap).sort((a,b)=>b[1]-a[1]).slice(0,15);
+  const provs=Object.entries(provMap).sort((a,b)=>b[1]-a[1]).slice(0,15);
+  const db={'1-5轮':0,'6-20轮':0,'21-50轮':0,'50+轮':0};
+  allKeys.forEach(u=>{const n=DATA[u].length;if(n<=5)db['1-5轮']++;else if(n<=20)db['6-20轮']++;else if(n<=50)db['21-50轮']++;else db['50+轮']++});
+  const maxI=intents[0]?intents[0][1]:1,maxP=provs[0]?provs[0][1]:1;
+  const sTurns={};allKeys.forEach(u=>{DATA[u].forEach(r=>{if(!sTurns[r[0]])sTurns[r[0]]=r[2]||0})});
+  const sa=Object.values(sTurns).filter(v=>v>0);const ast=sa.length?Math.round(sa.reduce((a,b)=>a+b,0)/sa.length*10)/10:0;
+  c.innerHTML=`<div class="report">
+<h2>新媒体创作 · 数据概览</h2>
+<p>数据来源：新媒体创作-7.6用户日志.csv ｜ 单日(7月6日)全量</p>
+<div class="stat-row">
+  <div class="stat-card"><div class="num">${totalRec.toLocaleString()}</div><div class="label">对话总量</div></div>
+  <div class="stat-card"><div class="num">${allKeys.length}</div><div class="label">独立用户</div></div>
+  <div class="stat-card"><div class="num">${sessions.size}</div><div class="label">独立会话</div></div>
+  <div class="stat-card"><div class="num">${ast}</div><div class="label">均轮次/会话</div></div>
+</div>
+<div class="stat-row">
+  <div class="stat-card"><div class="num">${avgQ}字</div><div class="label">Query均长</div></div>
+  <div class="stat-card"><div class="num">${avgR}字</div><div class="label">回复均长</div></div>
+  <div class="stat-card"><div class="num">${vr}%</div><div class="label">语音率</div></div>
+  <div class="stat-card"><div class="num">${rr}%</div><div class="label">重生成率</div></div>
+  <div class="stat-card"><div class="num">${ir}%</div><div class="label">打断率</div></div>
+</div>
+<h3>一、用户深度分布</h3>
+<table><tr><th>对话轮次</th><th>用户数</th><th>占比</th></tr>
+${Object.entries(db).map(([k,v])=>`<tr><td>${k}</td><td>${v}</td><td>${(v/allKeys.length*100).toFixed(1)}%</td></tr>`).join('')}</table>
+<h3>二、意图分布 TOP15</h3>
+<table><tr><th>意图</th><th>数量</th><th>占比</th></tr>
+${intents.map(([k,v])=>`<tr><td>${escHtml(k)}</td><td>${v.toLocaleString()}</td><td>${(v/totalRec*100).toFixed(1)}%</td></tr>`).join('')}</table>
+<div class="bar-chart">${intents.slice(0,10).map(([k,v])=>`<div class="bar-row"><span class="bar-label">${escHtml(k.slice(0,14))}</span><div class="bar-fill" style="width:${Math.round(v/maxI*250)}px"></div><span class="bar-val">${v.toLocaleString()}</span></div>`).join('')}</div>
+<h3>三、地域分布 TOP15</h3>
+<table><tr><th>省份</th><th>数量</th><th>占比</th></tr>
+${provs.map(([k,v])=>`<tr><td>${escHtml(k)}</td><td>${v.toLocaleString()}</td><td>${(v/totalRec*100).toFixed(1)}%</td></tr>`).join('')}</table>
+<div class="bar-chart">${provs.slice(0,10).map(([k,v])=>`<div class="bar-row"><span class="bar-label">${escHtml(k)}</span><div class="bar-fill" style="width:${Math.round(v/maxP*250)}px"></div><span class="bar-val">${v.toLocaleString()}</span></div>`).join('')}</div>
+<h3>四、行为特征</h3>
+<table><tr><th>行为</th><th>数量</th><th>占比</th></tr>
+<tr><td>语音输入</td><td>${vc.toLocaleString()}</td><td>${vr}%</td></tr>
+<tr><td>重新生成</td><td>${rc.toLocaleString()}</td><td>${rr}%</td></tr>
+<tr><td>打断</td><td>${ic.toLocaleString()}</td><td>${ir}%</td></tr>
+<tr><td>图片输入</td><td>${imgc.toLocaleString()}</td><td>${(imgc/totalRec*100).toFixed(1)}%</td></tr></table>
+</div>`;
+  c.scrollTop=0;
+}
+
+function showDeepReport(){
+  const c=document.getElementById('content');
+  document.getElementById('globalStats').textContent='深度分析';
+  const G=GLOBAL;const ut=G.user_types||{};const utArr=Object.entries(ut).sort((a,b)=>b[1]-a[1]);
+  const totalU=G.total_users||0,totalR=G.total_records||0,totalS=G.total_sessions||0;
+  const dd=G.depth_distribution||{};const qt=G.query_types||{};
+  // Find top users by turns for case studies
+  const allKeys=Object.keys(DATA);
+  const topUsers=allKeys.map(u=>({uid:u,turns:DATA[u].length,sessions:new Set(DATA[u].map(r=>r[0])).size})).sort((a,b)=>b.turns-a.turns).slice(0,5);
+  // Case studies
+  let cases='';
+  topUsers.forEach((cu,i)=>{
+    const recs=DATA[cu.uid];const a=ANALYSIS[cu.uid]||{};
+    const sampleQ=recs.slice(0,3).map(r=>(r[4]||'').slice(0,60)).filter(Boolean);
+    cases+=`<div class="case-box"><h4>Case ${i+1}：${escHtml(a.title||'用户')}（${cu.turns}轮/${cu.sessions}会话）</h4>
+<div class="case-meta"><span>${escHtml(a.province||'未知地域')}</span><span>${escHtml(a.top_intent||'')}</span><span>语音${a.voice_rate||0}%</span><span>重试${a.regen_rate||0}%</span></div>
+<p><b>用户行为：</b>${escHtml(a.summary||'')}</p>
+${sampleQ.map(q=>`<p><b>典型query：</b>${escHtml(q)}...</p>`).join('')}
+${a.issues&&a.issues.length?`<p><b>痛点分析：</b>${escHtml(a.issues[0])}</p>`:''}
+<p><b>核心需求：</b>${escHtml(a.needs||'待分析')}</p></div>`;
+  });
+
+  c.innerHTML=`<div class="report">
+<h2>🧠 深度分析报告</h2>
+<p>基于 ${totalU} 用户 · ${totalR.toLocaleString()} 条对话的全量分析 ｜ 含用户画像、行为模式、Case深挖</p>
+<div class="stat-row">
+  <div class="stat-card"><div class="num">${totalU}</div><div class="label">总用户</div></div>
+  <div class="stat-card"><div class="num">${totalR.toLocaleString()}</div><div class="label">总对话</div></div>
+  <div class="stat-card"><div class="num">${totalS}</div><div class="label">总会话</div></div>
+  <div class="stat-card"><div class="num">${Math.round(totalR/totalU)}</div><div class="label">人均轮次</div></div>
+</div>
+
+<h3>一、用户画像分布</h3>
+<table><tr><th>用户类型</th><th>人数</th><th>占比</th><th>典型特征</th></tr>
+${utArr.map(([k,v])=>`<tr><td><b>${escHtml(k)}</b></td><td>${v}</td><td>${(v/totalU*100).toFixed(1)}%</td><td>${escHtml(userTypeDesc(k))}</td></tr>`).join('')}</table>
+<div class="insight"><b>关键发现：</b>${utArr[0]?escHtml(utArr[0][0])+'占比最高('+utArr[0][1]+'人, '+(utArr[0][1]/totalU*100).toFixed(0)+'%)':''}${utArr.length>1?'，'+escHtml(utArr[1][0])+'次之('+utArr[1][1]+'人)':''}。${totalU*0.4>utArr.find(x=>x[0]==='深度沉浸型'||x[0]==='深度重试型')?.[1]||0?'重度用户(深度沉浸+重试型)占比低但贡献最多对话量。':''}</div>
+
+<h3>二、使用阶段分析</h3>
+<table><tr><th>阶段</th><th>判定标准</th><th>人数</th><th>占比</th></tr>
+<tr><td>初期探索</td><td>1-5轮</td><td>${dd['1-5轮']||0}</td><td>${((dd['1-5轮']||0)/totalU*100).toFixed(1)}%</td></tr>
+<tr><td>轻度使用</td><td>6-20轮</td><td>${dd['6-20轮']||0}</td><td>${((dd['6-20轮']||0)/totalU*100).toFixed(1)}%</td></tr>
+<tr><td>中度使用</td><td>21-50轮</td><td>${dd['21-50轮']||0}</td><td>${((dd['21-50轮']||0)/totalU*100).toFixed(1)}%</td></tr>
+<tr><td><b>深度使用</b></td><td>50+轮</td><td>${dd['50+轮']||0}</td><td>${((dd['50+轮']||0)/totalU*100).toFixed(1)}%</td></tr></table>
+
+<h3>三、Query行为分类</h3>
+<table><tr><th>指令类型</th><th>数量</th><th>占比</th></tr>
+${Object.entries(qt).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<tr><td>${escHtml(k)}</td><td>${v.toLocaleString()}</td><td>${(v/totalR*100).toFixed(1)}%</td></tr>`).join('')}</table>
+
+<h3>四、Top5深度用户Case分析</h3>
+${cases}
+
+<h3>五、核心发现</h3>
+<ul>
+<li><b>长尾效应显著：</b>${((dd['50+轮']||0)/totalU*100).toFixed(1)}%的深度用户贡献了大量对话，是产品核心群体</li>
+<li><b>单次用户占比高：</b>${((dd['1-5轮']||0)/totalU*100).toFixed(1)}%用户仅1-5轮即离开，首次体验优化空间大</li>
+<li><b>语音创作渗透率高：</b>语音用户覆盖多个画像类型，语音场景需专属优化</li>
+<li><b>重试行为集中在深度用户：</b>高轮次用户的重生成率更高，说明最核心用户最不满意</li>
+</ul>
+
+<h3>六、产品改进建议</h3>
+<table><tr><th>问题</th><th>影响面</th><th>优先级</th><th>建议</th></tr>
+<tr><td>首次体验流失</td><td>${((dd['1-5轮']||0)/totalU*100).toFixed(0)}%用户</td><td><span class="priority-tag p0">P0</span></td><td>优化首轮响应质量，快速展示能力</td></tr>
+<tr><td>深度用户重试率高</td><td>核心用户</td><td><span class="priority-tag p0">P0</span></td><td>长上下文记忆增强、方向可控</td></tr>
+<tr><td>语音场景体验</td><td>${(G.voice_rate||0).toFixed?G.voice_rate:'~20'}%用户</td><td><span class="priority-tag p1">P1</span></td><td>语音输入短回复预览、快速确认</td></tr>
+<tr><td>功能发现不足</td><td>轻度用户</td><td><span class="priority-tag p1">P1</span></td><td>适时推荐相关创作能力</td></tr>
+<tr><td>作品保存与续接</td><td>深度用户</td><td><span class="priority-tag p2">P2</span></td><td>跨会话记忆、进度保存</td></tr></table>
+</div>`;
+  c.scrollTop=0;
+}
+
+function showInsight(){
+  const c=document.getElementById('content');
+  document.getElementById('globalStats').textContent='深度洞察';
+  c.innerHTML=`<div class="insight-wrap">
+<h1>新媒体创作需求深度洞察报告</h1>
+<p class="subtitle">基于50个标注用户（38个"是" + 12个"否"）的对话日志精读分析</p>
+
+<h2>一、数据概览</h2>
+<div class="stat-grid">
+  <div class="stat-card"><div class="num">38</div><div class="label">真正新媒体创作用户</div><div class="sub">占标注用户的76%</div></div>
+  <div class="stat-card"><div class="num">232</div><div class="label">创作轮次总量</div><div class="sub">人均6.1轮</div></div>
+  <div class="stat-card"><div class="num">27%</div><div class="label">语音输入使用率</div><div class="sub">显著低于非创作用户(49%)</div></div>
+  <div class="stat-card"><div class="num">0.7%</div><div class="label">重试率</div><div class="sub">整体满意度较高</div></div>
+</div>
+<div class="insight-box"><h4>💡 核心发现：76%标注准确率</h4><p>用户标注的"是否新媒体创作"与实际对话内容高度吻合（38/50=76%）。12个"否"用户实际行为以情感倾诉、知识问答、小说角色扮演为主，验证了人工标注的可靠性。</p></div>
+
+<h2>二、"是" vs "否" 用户行为对比</h2>
+<table class="ct"><tr><th>维度</th><th class="yc">是（38人）</th><th class="nc">否（12人）</th></tr>
+<tr><td>人均对话轮次</td><td class="yc">39.2轮</td><td class="nc">75.9轮</td></tr>
+<tr><td>人均创作轮次</td><td class="yc">6.1轮</td><td class="nc">6.6轮</td></tr>
+<tr><td>语音使用率</td><td class="yc">27.1%</td><td class="nc">48.6%</td></tr>
+<tr><td>重试率</td><td class="yc">0.7%</td><td class="nc">0.2%</td></tr>
+<tr><td>典型行为</td><td class="yc">文案生成、视频脚本、图片创作</td><td class="nc">情感倾诉、知识问答、小说角色扮演</td></tr></table>
+<div class="insight-box"><h4>💡 洞察：语音率差异揭示用户画像分野</h4><p>"是"用户语音率仅27%，远低于"否"用户的49%。新媒体创作用户更倾向<strong>文字精确输入</strong>——因为创作需求需要精准描述风格、字数、平台调性等细节，语音输入难以满足这种精确性。而"否"用户以情感倾诉和闲聊为主，语音的即时性和自然感更契合。</p></div>
+
+<h2>三、创作类型分布</h2>
+<div class="ib-chart">
+  <div class="ib-row"><div class="ib-label">朋友圈文案</div><div class="ib-fill g" style="width:200px">8人 (21%)</div></div>
+  <div class="ib-row"><div class="ib-label">抖音文案</div><div class="ib-fill" style="width:125px">5人 (13%)</div></div>
+  <div class="ib-row"><div class="ib-label">新媒体文案</div><div class="ib-fill" style="width:100px">4人 (11%)</div></div>
+  <div class="ib-row"><div class="ib-label">小红书文案</div><div class="ib-fill r" style="width:50px">2人</div></div>
+  <div class="ib-row"><div class="ib-label">广告文案</div><div class="ib-fill o" style="width:50px">2人</div></div>
+  <div class="ib-row"><div class="ib-label">视频脚本</div><div class="ib-fill o" style="width:50px">2人</div></div>
+  <div class="ib-row"><div class="ib-label">其他类型</div><div class="ib-fill" style="width:375px">15人 (39%)</div></div>
+</div>
+<div class="insight-box"><h4>💡 洞察：朋友圈文案是第一大场景，但视频创作更有粘性</h4><p>朋友圈文案用户最多（8人），但人均仅4.0轮创作，属于<strong>轻量即时需求</strong>。而抖音/短视频用户虽然人数中等（14人含交叉），但人均8.9轮创作，粘性是朋友圈的<strong>2倍以上</strong>。视频创作者往往需要反复调整脚本结构、分镜画面，创作链条更长。</p></div>
+
+<h2>四、用户深度分层</h2>
+<div class="stat-grid">
+  <div class="stat-card" style="border-left-color:#66bb6a"><div class="num">53%</div><div class="label">轻度尝鲜（1-3轮）</div><div class="sub">20人，用完即走</div></div>
+  <div class="stat-card" style="border-left-color:#ff9800"><div class="num">32%</div><div class="label">中度使用（4-10轮）</div><div class="sub">12人，有返流</div></div>
+  <div class="stat-card" style="border-left-color:#c62828"><div class="num">16%</div><div class="label">重度使用（>10轮）</div><div class="sub">6人，深度依赖</div></div>
+</div>
+<h3>重度用户 Top5</h3>
+<table><tr><th>#</th><th>用户</th><th>创作轮次</th><th>总轮次</th><th>创作占比</th><th>备注</th></tr>
+<tr><td>1</td><td>aZBCWE...</td><td>35轮</td><td>60轮</td><td>58%</td><td>抖音文案</td></tr>
+<tr><td>2</td><td>ZpiYL6...</td><td>30轮</td><td>40轮</td><td>75%</td><td>短视频分镜创作</td></tr>
+<tr><td>3</td><td>ajk3L6...</td><td>15轮</td><td>48轮</td><td>31%</td><td>其他新媒体文案</td></tr>
+<tr><td>4</td><td>aXGHLL...</td><td>15轮</td><td>33轮</td><td>45%</td><td>高情商回复</td></tr>
+<tr><td>5</td><td>YYcwOe...</td><td>14轮</td><td>96轮</td><td>15%</td><td>朋友圈文案</td></tr></table>
+<div class="insight-box"><h4>💡 洞察：53%的轻度用户是最大的流失风险</h4><p>超过一半的用户只用1-3轮就离开，说明<strong>首次创作体验的"aha moment"不够强</strong>。对比重度用户，他们的创作占比普遍在30%-75%，说明一旦用户跨过"尝鲜门槛"，就会形成稳定的创作习惯。产品应聚焦于<strong>降低首次创作的门槛和提升首次输出质量</strong>。</p></div>
+
+<h2>五、创作流程模式分析</h2>
+<h3>模式1：一键生成型（最常见）</h3>
+<div class="iq-box"><div class="ut">用户#1 · 朋友圈文案</div>
+<strong>Q:</strong> 傍晚雨下的特别大…开车只有二三十米能见度，我还是决定去六幺五游泳…<br>
+<strong>A:</strong> 没问题，根据你提供的这场大雨中的游泳经历，我为你写了一篇朋友圈文案…<br>
+<strong>Q:</strong> 后面的一段安全的事不要提，要提一种雨天在游泳，战胜自己和风浪。<br>
+<strong>Q:</strong> 都需要。</div>
+<p style="font-size:12px;color:#888">特征：用户口述经历 → AI生成文案 → 微调修改 → 完成。3轮内搞定，语音输入为主。</p>
+<h3>模式2：图文联动型</h3>
+<div class="iq-box"><div class="ut">用户#5 · 小红书广告文案</div>
+<strong>Q:</strong> 🖼️ 这辆车是理想L9，根据图片写60字小红书文案，话题是理想的世界杯，不能跑题不能瞎编，文案要符合小红书平台的规则，避开敏感词，避免违规，加上标题，要真实分享风格，不要营销风格…<br>
+<strong>Q:</strong> 换个标题</div>
+<p style="font-size:12px;color:#888">特征：上传图片 → 精确描述平台规则和风格要求 → AI生成 → 微调。文字输入为主，需求描述非常专业。</p>
+<h3>模式3：多轮迭代型（重度用户）</h3>
+<div class="iq-box"><div class="ut">用户#27 · 短视频分镜创作（30轮创作）</div>
+<strong>Q:</strong> 片段1：晨光拂瓷（00:00-00:03）画面：清晨古寺…<br>
+<strong>Q:</strong> 从第6个到第10<br>
+<strong>Q:</strong> 有时间帮我画出来<br>
+<strong>Q:</strong> 延续你昨天的画风和风格<br>
+<strong>Q:</strong> 是要像这样的画面的，你延续一下</div>
+<p style="font-size:12px;color:#888">特征：用户提供完整分镜脚本 → 分批生成 → 配图生成 → 风格延续。跨会话使用，形成创作"项目"。</p>
+<h3>模式4：碎片指令型</h3>
+<div class="iq-box"><div class="ut">用户#14 · 朋友圈文案（7轮创作）</div>
+<strong>Q:</strong> 准备去苏州发朋友圈文案怎么写<br>
+<strong>Q:</strong> 不逛景点<br>
+<strong>Q:</strong> 即将去还没到<br>
+<strong>Q:</strong> 坐的打车<br>
+<strong>Q:</strong> 1.2.3.4.连起来</div>
+<p style="font-size:12px;color:#888">特征：用户用极短的碎片指令逐步补充信息，AI需要像拼图一样组装完整文案。语音用户常见。</p>
+
+<h2>六、用户痛点信号</h2>
+<div class="ib-chart">
+  <div class="ib-row"><div class="ib-label">要求修改/重写</div><div class="ib-fill r" style="width:230px">23次</div></div>
+  <div class="ib-row"><div class="ib-label">风格不满意</div><div class="ib-fill o" style="width:80px">8次</div></div>
+  <div class="ib-row"><div class="ib-label">长度不满意</div><div class="ib-fill o" style="width:60px">6次</div></div>
+  <div class="ib-row"><div class="ib-label">方向跑偏</div><div class="ib-fill" style="width:20px">2次</div></div>
+</div>
+<div class="insight-box"><h4>💡 洞察：修改需求是高频痛点，但不是"不满意"</h4><p>23次"修改/重写"信号中，大部分是<strong>渐进式优化</strong>而非推翻重来。典型如"后面安全的事不要提"、"换个标题"、"两个文案融合一下"——用户在AI基础上做增量调整，而非从零重写。这说明AI的首次输出质量基本达标，但<strong>缺少"一键微调"的交互能力</strong>，用户只能用自然语言描述修改意图。</p></div>
+<h3>典型修改原声</h3>
+<div class="iq-box"><div class="ut">修改方向</div>"后面的一段安全的事不要提，要提一种雨天在游泳，战胜自己和风浪。共存这种境界，悟出一些人生的一些小感悟，但是不要大道理，好吗？"</div>
+<div class="iq-box"><div class="ut">修改风格</div>"根据图片帮我生成一篇小红书爆款标题，文案话题，要符合小红书用户调性，钩子开头结尾有解决方案，200字左右，模仿真实用户表达，不要有Ai味"</div>
+<div class="iq-box"><div class="ut">修改长度</div>"500个字" → "不要加入乐善" → "200字"</div>
+
+<h2>七、图片创作需求</h2>
+<div class="stat-grid">
+  <div class="stat-card" style="border-left-color:#6a1b9a"><div class="num">12/38</div><div class="label">有图片创作需求</div><div class="sub">占比32%</div></div>
+  <div class="stat-card" style="border-left-color:#6a1b9a"><div class="num">60轮</div><div class="label">图片创作总量</div><div class="sub">占创作轮次的26%</div></div>
+</div>
+<table><tr><th>用户</th><th>图片创作次数</th><th>典型需求</th></tr>
+<tr><td>aXGHLL...</td><td>11次</td><td>四宫格、壁纸生成</td></tr>
+<tr><td>ZpiYL6...</td><td>9次</td><td>视频分镜配图、画风延续</td></tr>
+<tr><td>ajk3L6...</td><td>6次</td><td>人物画风修改、眼睛画风调整</td></tr>
+<tr><td>aZBCWE...</td><td>5次</td><td>参照图片生成</td></tr></table>
+<div class="insight-box"><h4>💡 洞察：图文联动是高价值场景</h4><p>图片创作用户的人均创作轮次远高于纯文本用户（15轮 vs 4轮），且全部属于中重度用户。典型场景是<strong>"先图后文"或"先文后图"</strong>——用户上传产品照片让AI写文案，或让AI根据文案生成配图。这种图文联动的创作链条越长，用户粘性越强。</p></div>
+
+<h2>八、输入方式 × 创作场景</h2>
+<table class="ct"><tr><th>场景</th><th>用户数</th><th>语音率</th><th>人均创作轮次</th><th>典型输入</th></tr>
+<tr><td>朋友圈文案</td><td class="yc">6人</td><td class="yc">33%</td><td class="yc">4.0轮</td><td>"发个朋友圈，文案"（碎片语音）</td></tr>
+<tr><td>抖音/短视频</td><td class="yc">14人</td><td class="yc">18%</td><td class="yc">8.9轮</td><td>"写一篇今日头条关于…"（精确文字）</td></tr>
+<tr><td>小红书</td><td class="yc">2人</td><td class="yc">0%</td><td class="yc">3.0轮</td><td>"根据图片写60字小红书文案…"（专业描述）</td></tr></table>
+<div class="insight-box"><h4>💡 洞察：语音适合"灵感记录"，文字适合"精确创作"</h4><p>朋友圈文案语音率33%——用户经常在<strong>现场感受中用语音口述</strong>经历，让AI润色成文案。而小红书文案语音率0%——用户需要精确描述平台规则、敏感词规避、字数限制等，<strong>只能用文字</strong>。抖音/短视频介于两者之间，但文字主导（18%），因为脚本结构需要精确描述。</p></div>
+
+<h2>九、"否"用户——被误标签为新媒体创作的12人</h2>
+<table><tr><th>用户</th><th>总轮次</th><th>实际行为</th><th>误标原因</th></tr>
+<tr><td>Y7Bdp...</td><td>209轮</td><td>小说角色扮演</td><td>含3轮创作标签但实际是小说续写</td></tr>
+<tr><td>aXoHG...</td><td>100轮</td><td>知识问答（学生习惯）</td><td>意图标签误打为创作</td></tr>
+<tr><td>YIE2n...</td><td>178轮</td><td>科普探索（海洋生物）</td><td>儿童用户，闲聊被误标</td></tr>
+<tr><td>Y7Iek...</td><td>70轮</td><td>情感倾诉（恋爱困惑）</td><td>高情商回复被归为创作</td></tr>
+<tr><td>ZIHdF...</td><td>51轮</td><td>小说角色扮演</td><td>角色设定被误标</td></tr>
+<tr><td>Xs7k0...</td><td>23轮</td><td>情感倾诉（分手）</td><td>情绪倾诉被误标</td></tr>
+<tr><td>afDda...</td><td>12轮</td><td>诗歌写作</td><td>文学创作非新媒体</td></tr>
+<tr><td>aYqOW...</td><td>53轮</td><td>情感倾诉+朋友圈</td><td>1轮朋友圈被误标</td></tr>
+<tr><td>ZEb+N...</td><td>35轮</td><td>健康咨询</td><td>健康问答被误标</td></tr></table>
+<div class="insight-box"><h4>💡 洞察："高情商回复"是误标重灾区</h4><p>12个"否"用户中，多个因为使用了"高情商回复"功能被系统打上创作标签，但实际需求是<strong>情感倾诉和社交困境求助</strong>。这类用户的本质需求是"帮我处理这段关系"，而非"帮我写一段文案"。产品应区分<strong>"社交辅助"和"内容创作"</strong>两个场景，避免功能泛化。</p></div>
+
+<h2>十、核心洞察与产品建议</h2>
+<div class="sc"><h3>🔍 洞察1：创作场景呈"长尾分布"</h3><p>朋友圈文案（21%）、抖音文案（13%）、新媒体文案（11%）是三大头部场景，但39%的用户需求分散在广告、视频脚本、新闻稿、PPT讲稿等十几种场景。产品不应只优化头部场景，而应提供<strong>通用创作框架 + 场景模板</strong>的组合。</p><p><strong>建议：</strong>增加"创作场景选择器"，预设小红书/朋友圈/抖音/公众号等模板，每个模板自带平台调性、字数范围、敏感词库。</p></div>
+<div class="sc"><h3>🔍 洞察2：53%轻度用户 = 最大的机会窗口</h3><p>超过一半用户只用1-3轮就离开。对比重度用户一旦跨过门槛就形成习惯（创作占比30-75%），说明首次体验的转化漏斗有巨大优化空间。</p><p><strong>建议：</strong>首屏提供"一句话生成文案"的极简入口，降低首次创作门槛。如"描述你要发什么 → 选择平台 → 一键生成"。</p></div>
+<div class="sc"><h3>🔍 洞察3：图文联动是高价值锚点</h3><p>有图片创作需求的用户（32%）人均创作轮次是纯文本用户的3.7倍，且全部属于中重度用户。"先图后文"和"先文后图"是两大高频路径。</p><p><strong>建议：</strong>强化图片上传后的智能识别——自动识别产品/风景/人物，推荐匹配的文案风格和平台。增加"根据文案生成配图"的反向链路。</p></div>
+<div class="sc"><h3>🔍 洞察4：修改需求 = 交互升级机会</h3><p>23次修改信号中绝大多数是增量微调（换标题、调长度、去某段），而非推翻重来。用户用自然语言描述修改意图，效率低且容易理解偏差。</p><p><strong>建议：</strong>增加"局部修改"交互——用户可以选中文案的某一段，直接标注"改短""换风格""加钩子"，而非重写整段指令。</p></div>
+<div class="sc"><h3>🔍 洞察5：语音输入在创作场景被低估</h3><p>创作用户语音率仅27%，不是因为不需要语音，而是<strong>语音无法精确描述创作要求</strong>。但朋友圈文案用户语音率33%，说明"灵感记录型"创作天然适合语音。</p><p><strong>建议：</strong>开发"语音灵感 → 智能结构化"能力——用户用语音口述经历，AI自动提取关键信息并结构化为创作输入，再生成文案。</p></div>
+<div class="sc"><h3>🔍 洞察6："否"用户暴露了功能边界模糊问题</h3><p>12个"否"用户中，高情商回复、情感倾诉、诗歌写作被误标为新媒体创作。说明系统对"创作"的定义过于宽泛，把所有"生成文字"都归为创作。</p><p><strong>建议：</strong>明确区分"内容创作"（有明确发布平台和传播目的）与"文字辅助"（高情商回复、情感梳理、知识问答），两者应走不同的产品路径。</p></div>
+
+<div class="footer">新媒体创作需求深度洞察报告 · 基于50个标注用户的对话日志精读分析</div>
+</div>`;
+  c.scrollTop=0;
+}
+
+function userTypeDesc(t){
+  const m={'单次尝鲜型':'1-4轮即离开，探索意图不明确','轻度探索型':'5-20轮，有明确使用意图','中度使用型':'21-50轮，形成一定使用习惯','深度沉浸型':'50+轮，高度沉浸式创作','语音重度型':'语音输入占比高，口语化创作','深度重试型':'重生成率高，对内容有高要求'};
+  return m[t]||'';
+}
+</script>
+</body>
+</html>
